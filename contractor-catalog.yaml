@@ -1,0 +1,50 @@
+registry:
+  contractor-server:
+    dateAdded: "2025-11-26T00:00:00Z"
+    description: Deterministic task-contract MCP server for agent verification. Agents cannot mark tasks as done - only the server can, based on locked, human-approved validators. Makes agent execution behave like CI for individual tasks. Run 'docker compose up -d' to start the web UI at http://localhost:3847
+    icon: ""
+    metadata:
+      category: devops
+      license: ISC
+      owner: local
+      tags:
+        - tasks
+        - validation
+        - ci
+        - agents
+        - contracts
+    prompts: 0
+    ref: ""
+    resources: {}
+    source: ""
+    title: Contractor Server
+    image: contractor:latest
+    command: []
+    type: server
+    tools:
+      - name: task_propose
+        description: Agent proposes a new task with a draft validator
+      - name: task_approve
+        description: Human approves a task, locking its validator
+      - name: task_validate
+        description: Run the task's validator in a sandboxed container
+      - name: task_list
+        description: List all tasks with their current state
+      - name: task_get
+        description: Get detailed information about a specific task
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - contractor_contractor-data:/app/data
+    env:
+      - name: WORKSPACE_PATH
+        value: '{{contractor-server.workspace_path}}'
+    config:
+      - name: contractor-server
+        description: Configure the workspace path for validation
+        type: object
+        properties:
+          workspace_path:
+            type: string
+            description: Path to the workspace directory to validate against
+        required:
+          - workspace_path

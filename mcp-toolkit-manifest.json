@@ -1,0 +1,52 @@
+{
+    "name": "contractor-server",
+    "version": "1.0.0",
+    "description": "Deterministic task-contract MCP server exposed over stdin/stdout for the Docker MCP Toolkit gateway.",
+    "image": "contractor:latest",
+    "build": "docker build -t contractor:latest .",
+    "entrypoint": ["/app/scripts/docker-entrypoint.sh"],
+    "command": [],
+    "workdir": "/app",
+    "transport": "stdio",
+    "tools": [
+        "task_propose",
+        "task_approve",
+        "task_validate",
+        "task_list",
+        "task_get"
+    ],
+    "env": {
+        "NODE_ENV": "production",
+        "DATABASE_URL": "file:/app/data/contractor.db",
+        "WORKSPACE_PATH": "/workspace",
+        "CONTRACTOR_HTTP_PORT": "3847"
+    },
+    "volumes": [
+        {
+            "name": "docker-socket",
+            "hostPath": "/var/run/docker.sock",
+            "containerPath": "/var/run/docker.sock",
+            "readOnly": false
+        },
+        {
+            "name": "workspace",
+            "hostPath": "${workspaceFolder}",
+            "containerPath": "/workspace",
+            "readOnly": true
+        },
+        {
+            "name": "state",
+            "hostPath": "./data",
+            "containerPath": "/app/data",
+            "readOnly": false
+        }
+    ],
+    "ports": [
+        {
+            "containerPort": 3847,
+            "hostPort": 3847,
+            "protocol": "tcp"
+        }
+    ],
+    "notes": "Gateway should mount the workspace as read-only and the SQLite file read-write; the MCP SDK server listens over stdio. The web UI is available at http://localhost:3847"
+}

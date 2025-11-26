@@ -1,0 +1,32 @@
+{
+  "name": "contractor",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc && cp src/web/index.html dist/web/",
+    "prisma:generate": "prisma generate",
+    "prisma:push": "prisma db push",
+    "start": "node dist/index.js",
+    "web": "node dist/web/server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.23.0",
+    "@prisma/client": "^6.0.0",
+    "dockerode": "^4.0.9",
+    "fastify": "^5.6.2",
+    "prisma": "^6.0.0",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@types/dockerode": "^3.3.47",
+    "@types/node": "^24.10.1",
+    "@types/ws": "^8.18.1",
+    "typescript": "^5.9.3"
+  }
+}
