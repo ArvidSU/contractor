@@ -1,412 +1,2234 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Contractor - Task Manager</title>
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
-    <script defer src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+    <script
+      defer
+      src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js"
+    ></script>
     <style>
-        :root {
-            --bg: #0d1117;
-            --bg-secondary: #161b22;
-            --border: #30363d;
-            --text: #e6edf3;
-            --text-muted: #8b949e;
-            --accent: #58a6ff;
-            --success: #3fb950;
-            --warning: #d29922;
-            --danger: #f85149;
+      :root {
+        --bg: #0d1117;
+        --bg-secondary: #161b22;
+        --bg-tertiary: #21262d;
+        --border: #30363d;
+        --text: #e6edf3;
+        --text-muted: #8b949e;
+        --accent: #58a6ff;
+        --success: #3fb950;
+        --warning: #d29922;
+        --danger: #f85149;
+        --purple: #a371f7;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+        padding: 2rem;
+      }
+
+      h1 {
+        margin-bottom: 1.5rem;
+        font-size: 1.5rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-bottom: 0.5rem;
+      }
+      h3 {
+        font-size: 0.95rem;
+        margin-bottom: 0.25rem;
+        color: var(--text-muted);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: 2rem;
+      }
+
+      @media (max-width: 800px) {
+        .layout {
+          grid-template-columns: 1fr;
         }
-        
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.5;
-            padding: 2rem;
+      }
+
+      /* Sidebar / Projects */
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .sidebar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .project-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .project-card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.75rem;
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+
+      .project-card:hover {
+        border-color: var(--accent);
+      }
+
+      .project-card.active {
+        border-color: var(--accent);
+        background: var(--bg-tertiary);
+      }
+
+      .project-card.orphaned {
+        border-style: dashed;
+      }
+
+      .project-name {
+        font-weight: 600;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .project-stats {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+        font-size: 0.7rem;
+      }
+
+      .stat {
+        padding: 0.15rem 0.4rem;
+        border-radius: 3px;
+        background: var(--bg);
+      }
+
+      .stat-passed {
+        color: var(--success);
+      }
+      .stat-failed {
+        color: var(--danger);
+      }
+      .stat-pending {
+        color: var(--warning);
+      }
+
+      .project-actions {
+        display: flex;
+        gap: 0.25rem;
+        margin-top: 0.5rem;
+      }
+
+      .project-actions .btn {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.7rem;
+      }
+
+      /* Main content */
+      .main-content {
+        min-width: 0;
+      }
+
+      .task-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .task-card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 1rem;
+      }
+
+      .task-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 0.5rem;
+      }
+
+      .task-title {
+        font-weight: 600;
+        font-size: 1rem;
+      }
+
+      .task-description {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        margin-bottom: 1rem;
+      }
+
+      .task-meta {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: center;
+        font-size: 0.75rem;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+      }
+
+      .badge-draft {
+        background: var(--border);
+        color: var(--text-muted);
+      }
+      .badge-approved {
+        background: #1f6feb33;
+        color: var(--accent);
+      }
+      .badge-in_progress {
+        background: #d2992233;
+        color: var(--warning);
+      }
+      .badge-passed {
+        background: #3fb95033;
+        color: var(--success);
+      }
+      .badge-failed {
+        background: #f8514933;
+        color: var(--danger);
+      }
+
+      .badge-locked {
+        background: #f8514933;
+        color: var(--danger);
+      }
+      .badge-unlocked {
+        background: var(--border);
+        color: var(--text-muted);
+      }
+
+      .badge-project {
+        background: #a371f733;
+        color: var(--purple);
+      }
+
+      .btn {
+        display: inline-block;
+        padding: 0.4rem 0.8rem;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.15s;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: var(--bg);
+      }
+
+      .btn-primary:hover {
+        background: #79b8ff;
+      }
+
+      .btn-primary:disabled {
+        background: var(--border);
+        color: var(--text-muted);
+        cursor: not-allowed;
+      }
+
+      .btn-secondary {
+        background: var(--border);
+        color: var(--text);
+      }
+
+      .btn-secondary:hover {
+        background: #484f58;
+      }
+
+      .btn-danger {
+        background: var(--danger);
+        color: var(--bg);
+      }
+
+      .btn-danger:hover {
+        background: #ff6b61;
+      }
+
+      .btn-danger:disabled {
+        background: var(--border);
+        color: var(--text-muted);
+        cursor: not-allowed;
+      }
+
+      .btn-small {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.7rem;
+      }
+
+      .validation-spec {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 0.75rem;
+        margin-top: 0.75rem;
+        font-family: 'SF Mono', Monaco, 'Consolas', monospace;
+        font-size: 0.75rem;
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
+
+      .last-result {
+        margin-top: 0.75rem;
+        padding: 0.75rem;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+      }
+
+      .last-result-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+        font-size: 0.75rem;
+      }
+
+      .result-output {
+        background: #010409;
+        padding: 0.5rem;
+        border-radius: 4px;
+        font-family: 'SF Mono', Monaco, 'Consolas', monospace;
+        font-size: 0.7rem;
+        max-height: 200px;
+        overflow: auto;
+        white-space: pre-wrap;
+        color: var(--text-muted);
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: var(--text-muted);
+      }
+
+      .refresh-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+
+      .auto-refresh {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
+
+      .actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+
+      details summary {
+        cursor: pointer;
+        color: var(--text-muted);
+        font-size: 0.8rem;
+      }
+
+      details summary:hover {
+        color: var(--text);
+      }
+
+      .htmx-indicator {
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+
+      .htmx-request .htmx-indicator {
+        opacity: 1;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
         }
-        
-        h1 { margin-bottom: 1.5rem; font-size: 1.5rem; }
-        h2 { font-size: 1.1rem; margin-bottom: 0.5rem; }
-        
-        .container { max-width: 1000px; margin: 0 auto; }
-        
-        .task-list { display: flex; flex-direction: column; gap: 1rem; }
-        
-        .task-card {
-            background: var(--bg-secondary);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 1rem;
-        }
-        
-        .task-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 0.5rem;
-        }
-        
-        .task-title {
-            font-weight: 600;
-            font-size: 1rem;
-        }
-        
-        .task-description {
-            color: var(--text-muted);
-            font-size: 0.875rem;
-            margin-bottom: 1rem;
-        }
-        
-        .task-meta {
-            display: flex;
-            gap: 1rem;
-            flex-wrap: wrap;
-            align-items: center;
-            font-size: 0.75rem;
-        }
-        
-        .badge {
-            display: inline-block;
-            padding: 0.2rem 0.5rem;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: 500;
-            text-transform: uppercase;
-        }
-        
-        .badge-draft { background: var(--border); color: var(--text-muted); }
-        .badge-approved { background: #1f6feb33; color: var(--accent); }
-        .badge-in_progress { background: #d2992233; color: var(--warning); }
-        .badge-passed { background: #3fb95033; color: var(--success); }
-        .badge-failed { background: #f8514933; color: var(--danger); }
-        
-        .badge-locked { background: #f8514933; color: var(--danger); }
-        .badge-unlocked { background: var(--border); color: var(--text-muted); }
-        
-        .btn {
-            display: inline-block;
-            padding: 0.4rem 0.8rem;
-            border-radius: 4px;
-            font-size: 0.8rem;
-            font-weight: 500;
-            border: none;
-            cursor: pointer;
-            text-decoration: none;
-            transition: background 0.15s;
-        }
-        
-        .btn-primary {
-            background: var(--accent);
-            color: var(--bg);
-        }
-        
-        .btn-primary:hover { background: #79b8ff; }
-        
-        .btn-primary:disabled {
-            background: var(--border);
-            color: var(--text-muted);
-            cursor: not-allowed;
-        }
-        
-        .btn-secondary {
-            background: var(--border);
-            color: var(--text);
-        }
-        
-        .btn-secondary:hover { background: #484f58; }
-        
-        .btn-danger {
-            background: var(--danger);
-            color: var(--bg);
-        }
-        
-        .btn-danger:hover { background: #ff6b61; }
-        
-        .btn-danger:disabled {
-            background: var(--border);
-            color: var(--text-muted);
-            cursor: not-allowed;
-        }
-        
-        .validation-spec {
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            padding: 0.75rem;
-            margin-top: 0.75rem;
-            font-family: 'SF Mono', Monaco, 'Consolas', monospace;
-            font-size: 0.75rem;
-            overflow-x: auto;
-            white-space: pre-wrap;
-        }
-        
-        .last-result {
-            margin-top: 0.75rem;
-            padding: 0.75rem;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: 4px;
-        }
-        
-        .last-result-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 0.5rem;
-            font-size: 0.75rem;
-        }
-        
-        .result-output {
-            background: #010409;
-            padding: 0.5rem;
-            border-radius: 4px;
-            font-family: 'SF Mono', Monaco, 'Consolas', monospace;
-            font-size: 0.7rem;
-            max-height: 200px;
-            overflow: auto;
-            white-space: pre-wrap;
-            color: var(--text-muted);
-        }
-        
-        .empty-state {
-            text-align: center;
-            padding: 3rem;
-            color: var(--text-muted);
-        }
-        
-        .refresh-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1rem;
-        }
-        
-        .auto-refresh {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
-        
-        .actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
-        
-        details summary {
-            cursor: pointer;
-            color: var(--text-muted);
-            font-size: 0.8rem;
-        }
-        
-        details summary:hover { color: var(--text); }
-        
-        .htmx-indicator {
-            opacity: 0;
-            transition: opacity 0.2s;
-        }
-        
-        .htmx-request .htmx-indicator { opacity: 1; }
-        
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-        
-        .spinner {
-            display: inline-block;
-            width: 1rem;
-            height: 1rem;
-            border: 2px solid var(--border);
-            border-top-color: var(--accent);
-            border-radius: 50%;
-            animation: spin 0.6s linear infinite;
-        }
+      }
+
+      .spinner {
+        display: inline-block;
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid var(--border);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.6s linear infinite;
+      }
+
+      /* Modal */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+      }
+
+      .modal {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1.5rem;
+        width: 90%;
+        max-width: 400px;
+      }
+
+      .modal h2 {
+        margin-bottom: 1rem;
+      }
+
+      .form-group {
+        margin-bottom: 1rem;
+      }
+
+      .form-group label {
+        display: block;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-bottom: 0.25rem;
+      }
+
+      .form-group input,
+      .form-group textarea {
+        width: 100%;
+        padding: 0.5rem;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        color: var(--text);
+        font-family: inherit;
+        font-size: 0.9rem;
+      }
+
+      .form-group input:focus,
+      .form-group textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+
+      .form-group textarea {
+        resize: vertical;
+        min-height: 80px;
+      }
+
+      .modal-actions {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: flex-end;
+        margin-top: 1rem;
+      }
+
+      .current-filter {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-bottom: 0.5rem;
+      }
+
+      .current-filter strong {
+        color: var(--text);
+      }
+
+      /* Markdown Styles */
+      .task-description {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        margin-bottom: 1rem;
+        line-height: 1.6;
+      }
+
+      .task-description h1,
+      .task-description h2,
+      .task-description h3,
+      .task-description h4,
+      .task-description h5,
+      .task-description h6 {
+        color: var(--text);
+        margin: 1rem 0 0.5rem 0;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+
+      .task-description h1 {
+        font-size: 1.25rem;
+      }
+      .task-description h2 {
+        font-size: 1.1rem;
+      }
+      .task-description h3 {
+        font-size: 1rem;
+      }
+      .task-description h4 {
+        font-size: 0.95rem;
+      }
+      .task-description h5 {
+        font-size: 0.9rem;
+      }
+      .task-description h6 {
+        font-size: 0.85rem;
+      }
+
+      .task-description p {
+        margin: 0.5rem 0;
+        color: var(--text-muted);
+      }
+
+      .task-description strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .task-description em {
+        color: var(--text);
+        font-style: italic;
+      }
+
+      .task-description code {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        padding: 0.2rem 0.4rem;
+        font-family: 'SF Mono', Monaco, 'Consolas', monospace;
+        font-size: 0.85em;
+        color: var(--accent);
+      }
+
+      .task-description pre {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1rem;
+        overflow-x: auto;
+        margin: 0.75rem 0;
+        font-family: 'SF Mono', Monaco, 'Consolas', monospace;
+        font-size: 0.8rem;
+        line-height: 1.4;
+      }
+
+      .task-description pre code {
+        background: none;
+        border: none;
+        padding: 0;
+        color: var(--text);
+        font-size: 1em;
+      }
+
+      .task-description ul,
+      .task-description ol {
+        margin: 0.75rem 0 0.75rem 1.5rem;
+        color: var(--text-muted);
+      }
+
+      .task-description li {
+        margin: 0.25rem 0;
+        color: var(--text-muted);
+      }
+
+      .task-description li strong {
+        color: var(--text);
+      }
+
+      .task-description blockquote {
+        border-left: 3px solid var(--border);
+        padding-left: 0.75rem;
+        margin: 0.75rem 0;
+        color: var(--text-muted);
+        font-style: italic;
+      }
+
+      .task-description a {
+        color: var(--accent);
+        text-decoration: none;
+        border-bottom: 1px solid var(--accent);
+      }
+
+      .task-description a:hover {
+        text-decoration: underline;
+      }
+
+      .task-description hr {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 1rem 0;
+      }
+
+      .task-description table {
+        border-collapse: collapse;
+        margin: 1rem 0;
+        width: 100%;
+      }
+
+      .task-description th,
+      .task-description td {
+        border: 1px solid var(--border);
+        padding: 0.5rem;
+        text-align: left;
+      }
+
+      .task-description th {
+        background: var(--bg);
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* State Filter */
+      .state-filter {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.75rem 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .state-filter-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+      }
+
+      .state-filter-header h4 {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        font-weight: 500;
+        margin: 0;
+      }
+
+      .state-filter-actions {
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      .state-filter-actions button {
+        padding: 0.15rem 0.4rem;
+        font-size: 0.7rem;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+
+      .state-filter-actions button:hover {
+        background: var(--bg-tertiary);
+        color: var(--text);
+      }
+
+      .state-filter-checkboxes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+
+      .state-filter-item {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .state-filter-item input[type='checkbox'] {
+        width: 14px;
+        height: 14px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .state-filter-item label {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        cursor: pointer;
+        font-size: 0.8rem;
+      }
+
+      .state-filter-badge {
+        display: inline-block;
+        padding: 0.15rem 0.4rem;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: 500;
+        text-transform: uppercase;
+      }
+
+      .state-filter-badge-draft {
+        background: var(--border);
+        color: var(--text-muted);
+      }
+      .state-filter-badge-approved {
+        background: #1f6feb33;
+        color: var(--accent);
+      }
+      .state-filter-badge-in_progress {
+        background: #d2992233;
+        color: var(--warning);
+      }
+      .state-filter-badge-passed {
+        background: #3fb95033;
+        color: var(--success);
+      }
+      .state-filter-badge-failed {
+        background: #f8514933;
+        color: var(--danger);
+      }
+
+      .state-filter-count {
+        font-size: 0.7rem;
+        color: var(--text-muted);
+      }
     </style>
-</head>
-<body>
+  </head>
+  <body>
     <div class="container" x-data="taskManager()">
-        <h1>🔨 Contractor</h1>
-        
-        <div class="refresh-bar">
-            <div class="auto-refresh">
-                <input type="checkbox" id="autoRefresh" x-model="autoRefresh" @change="toggleAutoRefresh()">
-                <label for="autoRefresh">Auto-refresh (5s)</label>
-                <span class="htmx-indicator"><span class="spinner"></span></span>
-            </div>
-            <button class="btn btn-secondary" @click="fetchTasks()">
-                Refresh
+      <h1>🔨 Contractor</h1>
+
+      <div class="layout">
+        <!-- Sidebar: Projects -->
+        <div class="sidebar">
+          <div class="sidebar-header">
+            <h3>📁 Projects</h3>
+            <button
+              class="btn btn-secondary btn-small"
+              @click="showCreateProject = true"
+            >
+              + New
             </button>
-        </div>
-        
-        <div class="task-list">
-            <template x-if="tasks.length === 0 && !loading">
-                <div class="empty-state">
-                    <p>No tasks yet.</p>
-                    <p style="font-size: 0.8rem; margin-top: 0.5rem;">Tasks will appear here when agents propose them.</p>
+          </div>
+
+          <div class="project-list">
+            <!-- All Tasks -->
+            <div
+              class="project-card"
+              :class="{ active: selectedProjectId === undefined }"
+              @click="selectProject(undefined)"
+            >
+              <div class="project-name">📋 All Tasks</div>
+              <div class="project-stats">
+                <span class="stat" x-text="totalTaskCount + ' total'"></span>
+              </div>
+            </div>
+
+            <!-- Orphaned Tasks -->
+            <div
+              class="project-card orphaned"
+              :class="{ active: selectedProjectId === null }"
+              @click="selectProject(null)"
+            >
+              <div class="project-name">📦 Unassigned</div>
+              <div class="project-stats">
+                <span class="stat" x-text="orphanedTaskCount + ' tasks'"></span>
+              </div>
+            </div>
+
+            <!-- Projects -->
+            <template x-for="project in projects" :key="project.id">
+              <div
+                class="project-card"
+                :class="{ active: selectedProjectId === project.id }"
+                @click="selectProject(project.id)"
+              >
+                <div class="project-name">
+                  <span>📁</span>
+                  <span x-text="project.name"></span>
+                  <span
+                    x-show="project.defaultValidation"
+                    title="Has default validation"
+                    style="font-size: 0.7rem"
+                    >🔄</span
+                  >
                 </div>
+                <template x-if="project.taskSummary">
+                  <div class="project-stats">
+                    <span
+                      class="stat stat-passed"
+                      x-show="project.taskSummary.passed > 0"
+                      x-text="'✓ ' + project.taskSummary.passed"
+                    ></span>
+                    <span
+                      class="stat stat-failed"
+                      x-show="project.taskSummary.failed > 0"
+                      x-text="'✗ ' + project.taskSummary.failed"
+                    ></span>
+                    <span
+                      class="stat stat-pending"
+                      x-text="(project.taskSummary.draft + project.taskSummary.approved + project.taskSummary.in_progress) + ' pending'"
+                    ></span>
+                  </div>
+                </template>
+                <div class="project-actions" @click.stop>
+                  <button
+                    class="btn btn-secondary btn-small"
+                    @click="validateProject(project.id)"
+                    :disabled="validatingProject === project.id"
+                    title="Run validation for all tasks in this project"
+                  >
+                    <span x-show="validatingProject !== project.id">▶</span>
+                    <span x-show="validatingProject === project.id">⏳</span>
+                  </button>
+                  <button
+                    class="btn btn-secondary btn-small"
+                    @click="openEditProject(project)"
+                    title="Edit project settings"
+                  >
+                    ⚙️
+                  </button>
+                  <button
+                    class="btn btn-danger btn-small"
+                    @click="deleteProject(project.id, false)"
+                    :disabled="deletingProject === project.id"
+                  >
+                    🗑
+                  </button>
+                </div>
+              </div>
             </template>
-            
-            <template x-for="task in tasks" :key="task.id">
-                <div class="task-card">
-                    <div class="task-header">
-                        <h2 class="task-title" x-text="task.title"></h2>
-                        <div style="display: flex; gap: 0.5rem;">
-                            <span class="badge" :class="'badge-' + task.state" x-text="task.state.replace('_', ' ')"></span>
-                            <span class="badge" :class="task.validatorState === 'locked' ? 'badge-locked' : 'badge-unlocked'"
-                                  x-text="task.validatorState === 'locked' ? '🔒 locked' : '🔓 draft'"></span>
-                        </div>
-                    </div>
-                    
-                    <p class="task-description" x-text="task.description"></p>
-                    
-                    <div class="task-meta">
-                        <span>ID: <code x-text="task.id.substring(0, 8) + '...'"></code></span>
-                        <span>Created: <span x-text="formatDate(task.metadata.createdAt)"></span></span>
-                        <span>By: <span x-text="task.metadata.createdBy"></span></span>
-                    </div>
-                    
-                    <details style="margin-top: 1rem;">
-                        <summary>Validation Spec</summary>
-                        <div class="validation-spec" x-text="JSON.stringify(task.validation, null, 2)"></div>
-                    </details>
-                    
-                    <template x-if="task.lastResult">
-                        <div class="last-result">
-                            <div class="last-result-header">
-                                <span>
-                                    Last validation: 
-                                    <span :style="{ color: task.lastResult.success ? 'var(--success)' : 'var(--danger)' }"
-                                          x-text="task.lastResult.success ? 'PASSED' : 'FAILED'"></span>
-                                </span>
-                                <span x-text="task.lastResult.durationMs + 'ms'"></span>
-                            </div>
-                            <template x-if="task.lastResult.stdout || task.lastResult.stderr">
-                                <details>
-                                    <summary>Output</summary>
-                                    <div class="result-output">
-                                        <template x-if="task.lastResult.stdout">
-                                            <div><strong>stdout:</strong><br><span x-text="task.lastResult.stdout"></span></div>
-                                        </template>
-                                        <template x-if="task.lastResult.stderr">
-                                            <div><strong>stderr:</strong><br><span x-text="task.lastResult.stderr"></span></div>
-                                        </template>
-                                    </div>
-                                </details>
-                            </template>
-                        </div>
+          </div>
+        </div>
+
+        <!-- Main Content: Tasks -->
+        <div class="main-content">
+          <div class="refresh-bar">
+            <div>
+              <div class="current-filter">
+                <template x-if="selectedProjectId === undefined">
+                  <span>Showing <strong>all tasks</strong></span>
+                </template>
+                <template x-if="selectedProjectId === null">
+                  <span>Showing <strong>unassigned tasks</strong></span>
+                </template>
+                <template
+                  x-if="selectedProjectId && selectedProjectId !== null"
+                >
+                  <span
+                    >Showing tasks in
+                    <strong x-text="getProjectName(selectedProjectId)"></strong
+                  ></span>
+                </template>
+              </div>
+              <div class="auto-refresh">
+                <input
+                  type="checkbox"
+                  id="autoRefresh"
+                  x-model="autoRefresh"
+                  @change="toggleAutoRefresh()"
+                />
+                <label for="autoRefresh">Auto-refresh (5s)</label>
+                <span class="htmx-indicator"
+                  ><span class="spinner"></span
+                ></span>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem">
+              <button class="btn btn-primary" @click="showCreateTask = true">
+                + New Task
+              </button>
+              <button
+                class="btn btn-secondary"
+                @click="validateAll()"
+                :disabled="validatingAll"
+                title="Run validation for all tasks"
+              >
+                <span x-show="!validatingAll">▶ Validate All</span>
+                <span x-show="validatingAll">Validating...</span>
+              </button>
+              <button class="btn btn-secondary" @click="fetchAll()">
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          <!-- State Filter Section -->
+          <div class="state-filter">
+            <div class="state-filter-header">
+              <h4>Filter by State</h4>
+              <div class="state-filter-actions">
+                <button @click="selectAllStates()">Select All</button>
+                <button @click="clearAllStates()">Clear All</button>
+              </div>
+            </div>
+            <div class="state-filter-checkboxes">
+              <div class="state-filter-item">
+                <input
+                  type="checkbox"
+                  id="filter-draft"
+                  :checked="stateFilters.draft"
+                  @change="toggleStateFilter('draft')"
+                />
+                <label for="filter-draft">
+                  <span class="state-filter-badge state-filter-badge-draft"
+                    >draft</span
+                  >
+                  <span
+                    class="state-filter-count"
+                    x-text="'(' + stateCountsAll.draft + ')'"
+                  ></span>
+                </label>
+              </div>
+              <div class="state-filter-item">
+                <input
+                  type="checkbox"
+                  id="filter-approved"
+                  :checked="stateFilters.approved"
+                  @change="toggleStateFilter('approved')"
+                />
+                <label for="filter-approved">
+                  <span class="state-filter-badge state-filter-badge-approved"
+                    >approved</span
+                  >
+                  <span
+                    class="state-filter-count"
+                    x-text="'(' + stateCountsAll.approved + ')'"
+                  ></span>
+                </label>
+              </div>
+              <div class="state-filter-item">
+                <input
+                  type="checkbox"
+                  id="filter-in_progress"
+                  :checked="stateFilters.in_progress"
+                  @change="toggleStateFilter('in_progress')"
+                />
+                <label for="filter-in_progress">
+                  <span
+                    class="state-filter-badge state-filter-badge-in_progress"
+                    >in progress</span
+                  >
+                  <span
+                    class="state-filter-count"
+                    x-text="'(' + stateCountsAll.in_progress + ')'"
+                  ></span>
+                </label>
+              </div>
+              <div class="state-filter-item">
+                <input
+                  type="checkbox"
+                  id="filter-passed"
+                  :checked="stateFilters.passed"
+                  @change="toggleStateFilter('passed')"
+                />
+                <label for="filter-passed">
+                  <span class="state-filter-badge state-filter-badge-passed"
+                    >passed</span
+                  >
+                  <span
+                    class="state-filter-count"
+                    x-text="'(' + stateCountsAll.passed + ')'"
+                  ></span>
+                </label>
+              </div>
+              <div class="state-filter-item">
+                <input
+                  type="checkbox"
+                  id="filter-failed"
+                  :checked="stateFilters.failed"
+                  @change="toggleStateFilter('failed')"
+                />
+                <label for="filter-failed">
+                  <span class="state-filter-badge state-filter-badge-failed"
+                    >failed</span
+                  >
+                  <span
+                    class="state-filter-count"
+                    x-text="'(' + stateCountsAll.failed + ')'"
+                  ></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="task-list">
+            <template
+              x-if="filteredTasks.length === 0 && !loading && !anyStateSelected"
+            >
+              <div class="empty-state">
+                <p>No states selected.</p>
+                <p style="font-size: 0.8rem; margin-top: 0.5rem">
+                  Check at least one state filter above to see tasks.
+                </p>
+              </div>
+            </template>
+
+            <template
+              x-if="filteredTasks.length === 0 && !loading && anyStateSelected"
+            >
+              <div class="empty-state">
+                <p>No tasks found.</p>
+                <p style="font-size: 0.8rem; margin-top: 0.5rem">
+                  Tasks will appear here when agents propose them.
+                </p>
+              </div>
+            </template>
+
+            <template x-for="task in filteredTasks" :key="task.id">
+              <div class="task-card" :id="'task-' + task.id">
+                <div class="task-header">
+                  <h2 class="task-title" x-text="task.title"></h2>
+                  <div style="display: flex; gap: 0.5rem">
+                    <template
+                      x-if="task.projectId && selectedProjectId === undefined"
+                    >
+                      <span
+                        class="badge badge-project"
+                        x-text="getProjectName(task.projectId)"
+                      ></span>
                     </template>
-                    
-                    <div class="actions">
-                        <template x-if="task.state === 'draft' && task.validatorState === 'draft'">
-                            <button class="btn btn-primary" 
-                                    @click="approveTask(task.id)"
-                                    :disabled="approving === task.id">
-                                <span x-show="approving !== task.id">✓ Approve & Lock Validator</span>
-                                <span x-show="approving === task.id">Approving...</span>
-                            </button>
-                        </template>
-                        <template x-if="task.state !== 'draft' || task.validatorState === 'locked'">
-                            <span style="font-size: 0.75rem; color: var(--text-muted);">
-                                <template x-if="task.validatorState === 'locked'">
-                                    <span>Validator locked - ready for agent execution</span>
-                                </template>
-                            </span>
-                        </template>
-                        <button class="btn btn-danger" 
-                                @click="deleteTask(task.id)"
-                                :disabled="deleting === task.id">
-                            <span x-show="deleting !== task.id">🗑 Delete</span>
-                            <span x-show="deleting === task.id">Deleting...</span>
-                        </button>
-                    </div>
+                    <span
+                      class="badge"
+                      :class="'badge-' + task.state"
+                      x-text="task.state.replace('_', ' ')"
+                    ></span>
+                    <span
+                      class="badge"
+                      :class="task.validatorState === 'locked' ? 'badge-locked' : 'badge-unlocked'"
+                      x-text="task.validatorState === 'locked' ? '🔒 locked' : '🔓 draft'"
+                    ></span>
+                  </div>
                 </div>
+
+                <!-- Blocked Status Indicator -->
+                <template
+                  x-if="task.dependsOn && task.dependsOn.length > 0 && task.state !== 'passed'"
+                >
+                  <template x-if="!isTaskDependenciesSatisfied(task)">
+                    <div
+                      style="
+                        margin-top: 0.5rem;
+                        padding: 0.5rem;
+                        background: #f8514933;
+                        border-radius: 4px;
+                        border-left: 3px solid var(--danger);
+                      "
+                    >
+                      <div
+                        style="
+                          font-size: 0.75rem;
+                          color: var(--danger);
+                          font-weight: 500;
+                        "
+                      >
+                        🚫 Blocked by unfinished dependencies
+                      </div>
+                    </div>
+                  </template>
+                </template>
+
+                <div
+                  class="task-description"
+                  x-html="renderMarkdown(task.description)"
+                ></div>
+
+                <!-- Dependencies Section -->
+                <template x-if="task.dependsOn && task.dependsOn.length > 0">
+                  <div
+                    style="
+                      margin-top: 1rem;
+                      padding: 0.75rem;
+                      background: var(--bg);
+                      border-left: 3px solid var(--accent);
+                      border-radius: 4px;
+                    "
+                  >
+                    <div
+                      style="
+                        font-size: 0.8rem;
+                        color: var(--text-muted);
+                        margin-bottom: 0.5rem;
+                      "
+                    >
+                      📎 Dependencies
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem">
+                      <template x-for="depId in task.dependsOn" :key="depId">
+                        <template x-if="getTaskById(depId)">
+                          <a
+                            :href="'#task-' + depId"
+                            style="
+                              font-size: 0.75rem;
+                              padding: 0.25rem 0.5rem;
+                              background: var(--bg-tertiary);
+                              border: 1px solid var(--border);
+                              border-radius: 3px;
+                              color: var(--accent);
+                              text-decoration: none;
+                              cursor: pointer;
+                            "
+                            @click="scrollToTask(depId)"
+                            :title="getTaskById(depId)?.title"
+                          >
+                            <span
+                              x-text="getTaskById(depId)?.title.substring(0, 20)"
+                            ></span>
+                            <span
+                              style="font-size: 0.6rem; margin-left: 0.25rem"
+                              :class="'task-state-' + getTaskById(depId)?.state"
+                              x-text="'(' + getTaskById(depId)?.state + ')'"
+                            ></span>
+                          </a>
+                        </template>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+
+                <div class="task-meta">
+                  <span
+                    >ID: <code x-text="task.id.substring(0, 8) + '...'"></code
+                  ></span>
+                  <span
+                    >Created:
+                    <span x-text="formatDate(task.metadata.createdAt)"></span
+                  ></span>
+                  <span
+                    >By: <span x-text="task.metadata.createdBy"></span
+                  ></span>
+                </div>
+
+                <details style="margin-top: 1rem">
+                  <summary>Validation Spec</summary>
+                  <div
+                    class="validation-spec"
+                    x-text="JSON.stringify(task.validation, null, 2)"
+                  ></div>
+                </details>
+
+                <template x-if="task.lastResult">
+                  <div class="last-result">
+                    <div class="last-result-header">
+                      <span>
+                        Last validation:
+                        <span
+                          :style="{ color: task.lastResult.success ? 'var(--success)' : 'var(--danger)' }"
+                          x-text="task.lastResult.success ? 'PASSED' : 'FAILED'"
+                        ></span>
+                      </span>
+                      <span x-text="task.lastResult.durationMs + 'ms'"></span>
+                    </div>
+                    <template
+                      x-if="task.lastResult.stdout || task.lastResult.stderr"
+                    >
+                      <details>
+                        <summary>Output</summary>
+                        <div class="result-output">
+                          <template x-if="task.lastResult.stdout">
+                            <div>
+                              <strong>stdout:</strong><br /><span
+                                x-text="task.lastResult.stdout"
+                              ></span>
+                            </div>
+                          </template>
+                          <template x-if="task.lastResult.stderr">
+                            <div>
+                              <strong>stderr:</strong><br /><span
+                                x-text="task.lastResult.stderr"
+                              ></span>
+                            </div>
+                          </template>
+                        </div>
+                      </details>
+                    </template>
+                  </div>
+                </template>
+
+                <!-- Task Actions Row -->
+                <div
+                  class="task-prompts"
+                  style="
+                    margin-top: 1rem;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.75rem;
+                  "
+                >
+                  <!-- Build/Start Task -->
+                  <div
+                    style="display: flex; gap: 0.5rem; align-items: center"
+                    x-show="task.state !== 'draft'"
+                  >
+                    <button
+                      class="btn btn-primary btn-small"
+                      @click="copyBuildPrompt(task)"
+                      title="Copy a prompt to start working on this task"
+                    >
+                      🚀 Copy Build Prompt
+                    </button>
+                    <span style="font-size: 0.75rem; color: var(--text-muted)"
+                      >Copy prompt to start implementation</span
+                    >
+                  </div>
+
+                  <!-- Suggest Changes -->
+                  <div
+                    style="display: flex; gap: 0.5rem; align-items: flex-end"
+                  >
+                    <div style="flex: 1">
+                      <label
+                        style="
+                          font-size: 0.75rem;
+                          color: var(--text-muted);
+                          display: block;
+                          margin-bottom: 0.25rem;
+                        "
+                        >Suggest changes</label
+                      >
+                      <input
+                        type="text"
+                        x-model="task.suggestInput"
+                        placeholder="e.g., update the validation command to use npm test"
+                        style="
+                          width: 100%;
+                          padding: 0.4rem 0.6rem;
+                          background: var(--bg);
+                          border: 1px solid var(--border);
+                          border-radius: 4px;
+                          color: var(--text);
+                          font-size: 0.85rem;
+                        "
+                      />
+                    </div>
+                    <button
+                      class="btn btn-secondary"
+                      @click="copySuggestionPrompt(task)"
+                    >
+                      📋 Copy Prompt
+                    </button>
+                  </div>
+                </div>
+
+                <div class="actions">
+                  <template x-if="task.state === 'draft'">
+                    <button
+                      class="btn btn-primary"
+                      @click="approveTask(task.id)"
+                      :disabled="approving === task.id"
+                    >
+                      <span x-show="approving !== task.id">Approve</span>
+                      <span x-show="approving === task.id">Approving...</span>
+                    </button>
+                  </template>
+                  <template x-if="task.state !== 'draft'">
+                    <button
+                      class="btn btn-secondary"
+                      @click="unapproveTask(task.id)"
+                      :disabled="unapproving === task.id"
+                    >
+                      <span x-show="unapproving !== task.id">Draft</span>
+                      <span x-show="unapproving === task.id">Drafting...</span>
+                    </button>
+                    <span style="font-size: 0.75rem; color: var(--text-muted)"
+                      >Validator locked - ready for agent execution</span
+                    >
+                  </template>
+                  <template
+                    x-if="task.state === 'approved' || task.state === 'in_progress' || task.state === 'passed' || task.state === 'failed'"
+                  >
+                    <button
+                      class="btn btn-primary"
+                      @click="validateTask(task.id)"
+                      :disabled="validatingTask === task.id"
+                      title="Run Validation for this task"
+                    >
+                      <span x-show="validatingTask !== task.id"
+                        >▶ Run Validation</span
+                      >
+                      <span x-show="validatingTask === task.id"
+                        >Validating...</span
+                      >
+                    </button>
+                  </template>
+                  <button
+                    class="btn btn-danger"
+                    @click="deleteTask(task.id)"
+                    :disabled="deleting === task.id"
+                  >
+                    <span x-show="deleting !== task.id">🗑 Delete</span>
+                    <span x-show="deleting === task.id">Deleting...</span>
+                  </button>
+                </div>
+              </div>
             </template>
+          </div>
         </div>
+      </div>
+
+      <!-- Create Project Modal -->
+      <template x-if="showCreateProject">
+        <div class="modal-overlay" @click.self="showCreateProject = false">
+          <div class="modal">
+            <h2>Create Project</h2>
+            <form @submit.prevent="createProject()">
+              <div class="form-group">
+                <label for="projectName">Name</label>
+                <input
+                  type="text"
+                  id="projectName"
+                  x-model="newProject.name"
+                  required
+                  placeholder="e.g., User Authentication"
+                />
+              </div>
+              <div class="form-group">
+                <label for="projectDesc">Description</label>
+                <textarea
+                  id="projectDesc"
+                  x-model="newProject.description"
+                  placeholder="Describe the project scope and goals..."
+                ></textarea>
+              </div>
+              <div class="form-group">
+                <label>
+                  <input
+                    type="checkbox"
+                    x-model="newProject.hasDefaultValidation"
+                    style="width: auto; margin-right: 0.5rem"
+                  />
+                  Enable default validation (runs before every task)
+                </label>
+              </div>
+              <template x-if="newProject.hasDefaultValidation">
+                <div class="form-group">
+                  <label for="projectDefaultCmd"
+                    >Default Validation Command</label
+                  >
+                  <input
+                    type="text"
+                    id="projectDefaultCmd"
+                    x-model="newProject.defaultValidationCmd"
+                    placeholder="e.g., npm run qc"
+                  />
+                  <p
+                    style="
+                      font-size: 0.75rem;
+                      color: var(--text-muted);
+                      margin-top: 0.25rem;
+                    "
+                  >
+                    This command will run before every task validation in this
+                    project.
+                  </p>
+                </div>
+              </template>
+              <div class="modal-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  @click="showCreateProject = false"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  :disabled="creatingProject"
+                >
+                  <span x-show="!creatingProject">Create</span>
+                  <span x-show="creatingProject">Creating...</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </template>
+
+      <!-- Create Task Modal -->
+      <template x-if="showCreateTask">
+        <div class="modal-overlay" @click.self="showCreateTask = false">
+          <div class="modal">
+            <h2>Create Task</h2>
+            <p
+              style="
+                font-size: 0.8rem;
+                color: var(--text-muted);
+                margin-bottom: 1rem;
+              "
+            >
+              Create a draft task. An agent can complete the details using
+              task_update.
+            </p>
+            <form @submit.prevent="createTask()">
+              <div class="form-group">
+                <label for="taskTitle"
+                  >Title <span style="color: var(--danger)">*</span></label
+                >
+                <input
+                  type="text"
+                  id="taskTitle"
+                  x-model="newTask.title"
+                  required
+                  placeholder="e.g., Fix login bug"
+                />
+              </div>
+              <div class="form-group">
+                <label for="taskDesc">Description (optional)</label>
+                <textarea
+                  id="taskDesc"
+                  x-model="newTask.description"
+                  placeholder="Describe what needs to be done..."
+                ></textarea>
+              </div>
+              <div class="form-group">
+                <label for="taskProject">Project (optional)</label>
+                <select
+                  id="taskProject"
+                  x-model="newTask.projectId"
+                  style="
+                    width: 100%;
+                    padding: 0.5rem;
+                    background: var(--bg);
+                    border: 1px solid var(--border);
+                    border-radius: 4px;
+                    color: var(--text);
+                  "
+                >
+                  <option value="">No project</option>
+                  <template x-for="project in projects" :key="project.id">
+                    <option :value="project.id" x-text="project.name"></option>
+                  </template>
+                </select>
+              </div>
+              <div class="modal-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  @click="showCreateTask = false"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  :disabled="creatingTask"
+                >
+                  <span x-show="!creatingTask">Create Task</span>
+                  <span x-show="creatingTask">Creating...</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </template>
+
+      <!-- Edit Project Modal -->
+      <template x-if="showEditProject">
+        <div class="modal-overlay" @click.self="showEditProject = false">
+          <div class="modal">
+            <h2>Edit Project</h2>
+            <form @submit.prevent="updateProject()">
+              <div class="form-group">
+                <label for="editProjectName">Name</label>
+                <input
+                  type="text"
+                  id="editProjectName"
+                  x-model="editingProject.name"
+                  required
+                  placeholder="e.g., User Authentication"
+                />
+              </div>
+              <div class="form-group">
+                <label for="editProjectDesc">Description</label>
+                <textarea
+                  id="editProjectDesc"
+                  x-model="editingProject.description"
+                  placeholder="Describe the project scope and goals..."
+                ></textarea>
+              </div>
+              <div class="form-group">
+                <label>
+                  <input
+                    type="checkbox"
+                    x-model="editingProject.hasDefaultValidation"
+                    style="width: auto; margin-right: 0.5rem"
+                  />
+                  Enable default validation (runs before every task)
+                </label>
+              </div>
+              <template x-if="editingProject.hasDefaultValidation">
+                <div class="form-group">
+                  <label for="editProjectDefaultCmd"
+                    >Default Validation Command</label
+                  >
+                  <input
+                    type="text"
+                    id="editProjectDefaultCmd"
+                    x-model="editingProject.defaultValidationCmd"
+                    placeholder="e.g., npm run qc"
+                  />
+                  <p
+                    style="
+                      font-size: 0.75rem;
+                      color: var(--text-muted);
+                      margin-top: 0.25rem;
+                    "
+                  >
+                    This command will run before every task validation in this
+                    project.
+                  </p>
+                </div>
+              </template>
+              <template
+                x-if="editingProject.currentDefaultValidation && !editingProject.hasDefaultValidation"
+              >
+                <p
+                  style="
+                    font-size: 0.75rem;
+                    color: var(--warning);
+                    margin-top: 0.5rem;
+                  "
+                >
+                  ⚠️ Saving will remove the current default validation.
+                </p>
+              </template>
+              <div class="modal-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  @click="showEditProject = false"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  :disabled="updatingProject"
+                >
+                  <span x-show="!updatingProject">Save Changes</span>
+                  <span x-show="updatingProject">Saving...</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </template>
     </div>
-    
+
     <script>
-        function taskManager() {
-            return {
-                tasks: [],
-                loading: true,
-                approving: null,
-                deleting: null,
-                autoRefresh: false,
-                refreshInterval: null,
-                
-                async init() {
-                    await this.fetchTasks();
-                },
-                
-                async fetchTasks() {
-                    try {
-                        const res = await fetch('/api/tasks');
-                        const data = await res.json();
-                        this.tasks = data.tasks || [];
-                    } catch (err) {
-                        console.error('Failed to fetch tasks:', err);
-                    } finally {
-                        this.loading = false;
-                    }
-                },
-                
-                async approveTask(id) {
-                    this.approving = id;
-                    try {
-                        const res = await fetch(`/api/tasks/${id}/approve`, { method: 'POST' });
-                        const data = await res.json();
-                        if (data.success) {
-                            await this.fetchTasks();
-                        } else {
-                            alert('Error: ' + (data.error || 'Unknown error'));
-                        }
-                    } catch (err) {
-                        console.error('Failed to approve task:', err);
-                        alert('Failed to approve task');
-                    } finally {
-                        this.approving = null;
-                    }
-                },
-                
-                async deleteTask(id) {
-                    if (!confirm('Are you sure you want to delete this task? This action cannot be undone.')) {
-                        return;
-                    }
-                    this.deleting = id;
-                    try {
-                        const res = await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
-                        const data = await res.json();
-                        if (data.success) {
-                            await this.fetchTasks();
-                        } else {
-                            alert('Error: ' + (data.error || 'Unknown error'));
-                        }
-                    } catch (err) {
-                        console.error('Failed to delete task:', err);
-                        alert('Failed to delete task');
-                    } finally {
-                        this.deleting = null;
-                    }
-                },
-                
-                toggleAutoRefresh() {
-                    if (this.autoRefresh) {
-                        this.refreshInterval = setInterval(() => this.fetchTasks(), 5000);
-                    } else {
-                        clearInterval(this.refreshInterval);
-                        this.refreshInterval = null;
-                    }
-                },
-                
-                formatDate(iso) {
-                    if (!iso) return 'N/A';
-                    const d = new Date(iso);
-                    return d.toLocaleString();
-                }
+      function taskManager() {
+        return {
+          tasks: [],
+          projects: [],
+          loading: true,
+          approving: null,
+          unapproving: null,
+          deleting: null,
+          deletingProject: null,
+          validatingTask: null,
+          validatingProject: null,
+          validatingAll: false,
+          autoRefresh: false,
+          refreshInterval: null,
+          selectedProjectId: undefined, // undefined = all, null = orphaned, string = specific project
+          showCreateProject: false,
+          creatingProject: false,
+          newProject: {
+            name: '',
+            description: '',
+            hasDefaultValidation: false,
+            defaultValidationCmd: '',
+          },
+          showEditProject: false,
+          updatingProject: false,
+          editingProject: {
+            id: '',
+            name: '',
+            description: '',
+            hasDefaultValidation: false,
+            defaultValidationCmd: '',
+            currentDefaultValidation: null,
+          },
+          showCreateTask: false,
+          creatingTask: false,
+          newTask: { title: '', description: '', projectId: '' },
+          stateFilters: {
+            draft: true,
+            approved: true,
+            in_progress: true,
+            passed: true,
+            failed: true,
+          },
+
+          get filteredTasks() {
+            let filtered = this.tasks;
+
+            // Filter by project
+            if (this.selectedProjectId !== undefined) {
+              filtered = filtered.filter(
+                (t) => t.projectId === this.selectedProjectId
+              );
+            }
+
+            // Filter by state
+            filtered = filtered.filter((t) => this.stateFilters[t.state]);
+
+            return filtered;
+          },
+
+          get stateCountsAll() {
+            const counts = {
+              draft: 0,
+              approved: 0,
+              in_progress: 0,
+              passed: 0,
+              failed: 0,
             };
-        }
+            let tasks = this.tasks;
+
+            // Apply project filter first to show counts for current view
+            if (this.selectedProjectId !== undefined) {
+              tasks = tasks.filter(
+                (t) => t.projectId === this.selectedProjectId
+              );
+            }
+
+            tasks.forEach((t) => {
+              if (counts.hasOwnProperty(t.state)) {
+                counts[t.state]++;
+              }
+            });
+            return counts;
+          },
+
+          get anyStateSelected() {
+            return Object.values(this.stateFilters).some((v) => v);
+          },
+
+          selectAllStates() {
+            Object.keys(this.stateFilters).forEach((key) => {
+              this.stateFilters[key] = true;
+            });
+            this.saveStateFilters();
+          },
+
+          clearAllStates() {
+            Object.keys(this.stateFilters).forEach((key) => {
+              this.stateFilters[key] = false;
+            });
+            this.saveStateFilters();
+          },
+
+          toggleStateFilter(state) {
+            this.stateFilters[state] = !this.stateFilters[state];
+            this.saveStateFilters();
+          },
+
+          saveStateFilters() {
+            localStorage.setItem(
+              'contractor_stateFilters',
+              JSON.stringify(this.stateFilters)
+            );
+          },
+
+          loadStateFilters() {
+            const saved = localStorage.getItem('contractor_stateFilters');
+            if (saved) {
+              try {
+                const parsed = JSON.parse(saved);
+                Object.keys(this.stateFilters).forEach((key) => {
+                  if (typeof parsed[key] === 'boolean') {
+                    this.stateFilters[key] = parsed[key];
+                  }
+                });
+              } catch (e) {
+                console.error(
+                  'Failed to load state filters from localStorage:',
+                  e
+                );
+              }
+            }
+          },
+
+          get totalTaskCount() {
+            return this.tasks.length;
+          },
+
+          get orphanedTaskCount() {
+            return this.tasks.filter((t) => !t.projectId).length;
+          },
+
+          async init() {
+            this.loadStateFilters();
+            await this.fetchAll();
+          },
+
+          renderMarkdown(markdown) {
+            // Return empty string for empty/null markdown
+            if (!markdown || !markdown.trim()) {
+              return '<p style="color: var(--text-muted); font-style: italic;">No description provided.</p>';
+            }
+
+            try {
+              // Parse markdown to HTML using marked.js
+              const html = marked.parse(markdown, { breaks: true, gfm: true });
+
+              // Sanitize to prevent XSS attacks using DOMPurify
+              const clean = DOMPurify.sanitize(html, {
+                ALLOWED_TAGS: [
+                  'h1',
+                  'h2',
+                  'h3',
+                  'h4',
+                  'h5',
+                  'h6',
+                  'p',
+                  'br',
+                  'strong',
+                  'b',
+                  'em',
+                  'i',
+                  'ul',
+                  'ol',
+                  'li',
+                  'code',
+                  'pre',
+                  'blockquote',
+                  'a',
+                  'hr',
+                  'table',
+                  'thead',
+                  'tbody',
+                  'th',
+                  'tr',
+                  'td',
+                ],
+                ALLOWED_ATTR: ['href', 'title'],
+              });
+
+              return clean;
+            } catch (err) {
+              console.error('Failed to render markdown:', err);
+              return `<p>${DOMPurify.sanitize(markdown)}</p>`;
+            }
+          },
+
+          async fetchAll() {
+            await Promise.all([this.fetchTasks(), this.fetchProjects()]);
+          },
+
+          async fetchTasks() {
+            try {
+              const res = await fetch('/api/tasks');
+              const data = await res.json();
+              this.tasks = data.tasks || [];
+            } catch (err) {
+              console.error('Failed to fetch tasks:', err);
+            } finally {
+              this.loading = false;
+            }
+          },
+
+          async fetchProjects() {
+            try {
+              const res = await fetch('/api/projects');
+              const data = await res.json();
+              this.projects = data.projects || [];
+            } catch (err) {
+              console.error('Failed to fetch projects:', err);
+            }
+          },
+
+          selectProject(projectId) {
+            this.selectedProjectId = projectId;
+          },
+
+          getProjectName(projectId) {
+            const project = this.projects.find((p) => p.id === projectId);
+            return project ? project.name : 'Unknown';
+          },
+
+          getTaskById(taskId) {
+            return this.tasks.find((t) => t.id === taskId);
+          },
+
+          scrollToTask(taskId) {
+            const task = this.getTaskById(taskId);
+            if (task) {
+              const element = document.getElementById('task-' + taskId);
+              if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+              }
+            }
+          },
+
+          isTaskDependenciesSatisfied(task) {
+            if (!task.dependsOn || task.dependsOn.length === 0) {
+              return true;
+            }
+            return task.dependsOn.every((depId) => {
+              const depTask = this.getTaskById(depId);
+              return depTask && depTask.state === 'passed';
+            });
+          },
+
+          async createProject() {
+            if (!this.newProject.name.trim()) return;
+
+            this.creatingProject = true;
+            try {
+              const body = {
+                name: this.newProject.name,
+                description: this.newProject.description,
+              };
+
+              // Add default validation if enabled
+              if (
+                this.newProject.hasDefaultValidation &&
+                this.newProject.defaultValidationCmd.trim()
+              ) {
+                body.defaultValidation = {
+                  type: 'command',
+                  spec: {
+                    cmd: this.newProject.defaultValidationCmd
+                      .trim()
+                      .split(/\s+/),
+                  },
+                };
+              }
+
+              const res = await fetch('/api/projects', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+              });
+              const data = await res.json();
+              if (data.success) {
+                this.showCreateProject = false;
+                this.newProject = {
+                  name: '',
+                  description: '',
+                  hasDefaultValidation: false,
+                  defaultValidationCmd: '',
+                };
+                await this.fetchProjects();
+              } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+              }
+            } catch (err) {
+              console.error('Failed to create project:', err);
+              alert('Failed to create project');
+            } finally {
+              this.creatingProject = false;
+            }
+          },
+
+          openEditProject(project) {
+            // Extract command string from validation spec if it exists
+            let defaultCmd = '';
+            if (
+              project.defaultValidation &&
+              project.defaultValidation.type === 'command' &&
+              project.defaultValidation.spec &&
+              project.defaultValidation.spec.cmd
+            ) {
+              defaultCmd = project.defaultValidation.spec.cmd.join(' ');
+            }
+
+            this.editingProject = {
+              id: project.id,
+              name: project.name,
+              description: project.description,
+              hasDefaultValidation: !!project.defaultValidation,
+              defaultValidationCmd: defaultCmd,
+              currentDefaultValidation: project.defaultValidation,
+            };
+            this.showEditProject = true;
+          },
+
+          async updateProject() {
+            if (!this.editingProject.name.trim()) return;
+
+            this.updatingProject = true;
+            try {
+              const body = {
+                name: this.editingProject.name,
+                description: this.editingProject.description,
+              };
+
+              // Handle default validation
+              if (this.editingProject.hasDefaultValidation) {
+                if (this.editingProject.defaultValidationCmd.trim()) {
+                  body.defaultValidation = {
+                    type: 'command',
+                    spec: {
+                      cmd: this.editingProject.defaultValidationCmd
+                        .trim()
+                        .split(/\s+/),
+                    },
+                  };
+                }
+              } else {
+                // Explicitly set to null to remove default validation
+                body.defaultValidation = null;
+              }
+
+              const res = await fetch(
+                `/api/projects/${this.editingProject.id}`,
+                {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(body),
+                }
+              );
+              const data = await res.json();
+              if (data.success) {
+                this.showEditProject = false;
+                this.editingProject = {
+                  id: '',
+                  name: '',
+                  description: '',
+                  hasDefaultValidation: false,
+                  defaultValidationCmd: '',
+                  currentDefaultValidation: null,
+                };
+                await this.fetchProjects();
+              } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+              }
+            } catch (err) {
+              console.error('Failed to update project:', err);
+              alert('Failed to update project');
+            } finally {
+              this.updatingProject = false;
+            }
+          },
+
+          async createTask() {
+            if (!this.newTask.title.trim()) return;
+
+            this.creatingTask = true;
+            try {
+              const body = {
+                title: this.newTask.title,
+              };
+              if (this.newTask.description.trim()) {
+                body.description = this.newTask.description;
+              }
+              if (this.newTask.projectId) {
+                body.projectId = this.newTask.projectId;
+              }
+
+              const res = await fetch('/api/tasks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+              });
+              const data = await res.json();
+              if (data.success) {
+                this.showCreateTask = false;
+                this.newTask = { title: '', description: '', projectId: '' };
+                await this.fetchAll();
+              } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+              }
+            } catch (err) {
+              console.error('Failed to create task:', err);
+              alert('Failed to create task');
+            } finally {
+              this.creatingTask = false;
+            }
+          },
+
+          async deleteProject(id, cascade = false) {
+            const msg = cascade
+              ? 'Delete this project AND all its tasks? This cannot be undone.'
+              : 'Delete this project? Tasks will be unassigned but kept.';
+            if (!confirm(msg)) return;
+
+            this.deletingProject = id;
+            try {
+              const res = await fetch(
+                `/api/projects/${id}?cascade=${cascade}`,
+                { method: 'DELETE' }
+              );
+              const data = await res.json();
+              if (data.success) {
+                if (this.selectedProjectId === id) {
+                  this.selectedProjectId = undefined;
+                }
+                await this.fetchAll();
+              } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+              }
+            } catch (err) {
+              console.error('Failed to delete project:', err);
+              alert('Failed to delete project');
+            } finally {
+              this.deletingProject = null;
+            }
+          },
+
+          async approveTask(id) {
+            this.approving = id;
+            try {
+              const res = await fetch(`/api/tasks/${id}/approve`, {
+                method: 'POST',
+              });
+              const data = await res.json();
+              if (data.success) {
+                await this.fetchAll();
+              } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+              }
+            } catch (err) {
+              console.error('Failed to approve task:', err);
+              alert('Failed to approve task');
+            } finally {
+              this.approving = null;
+            }
+          },
+
+          async unapproveTask(id) {
+            this.unapproving = id;
+            try {
+              const res = await fetch(`/api/tasks/${id}/unapprove`, {
+                method: 'POST',
+              });
+              const data = await res.json();
+              if (data.success) {
+                await this.fetchAll();
+              } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+              }
+            } catch (err) {
+              console.error('Failed to unapprove task:', err);
+              alert('Failed to unapprove task');
+            } finally {
+              this.unapproving = null;
+            }
+          },
+
+          async deleteTask(id) {
+            if (
+              !confirm(
+                'Are you sure you want to delete this task? This action cannot be undone.'
+              )
+            ) {
+              return;
+            }
+            this.deleting = id;
+            try {
+              const res = await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+              const data = await res.json();
+              if (data.success) {
+                await this.fetchAll();
+              } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+              }
+            } catch (err) {
+              console.error('Failed to delete task:', err);
+              alert('Failed to delete task');
+            } finally {
+              this.deleting = null;
+            }
+          },
+
+          async validateTask(id) {
+            this.validatingTask = id;
+            try {
+              const res = await fetch(`/api/tasks/${id}/validate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({}),
+              });
+              const data = await res.json();
+              if (data.error) {
+                alert('Validation error: ' + data.error);
+              } else {
+                await this.fetchAll();
+                const statusMsg =
+                  data.status === 'passed'
+                    ? '✅ Validation passed!'
+                    : '❌ Validation failed.';
+                alert(statusMsg);
+              }
+            } catch (err) {
+              console.error('Failed to validate task:', err);
+              alert('Failed to run validation');
+            } finally {
+              this.validatingTask = null;
+            }
+          },
+
+          async validateProject(projectId) {
+            this.validatingProject = projectId;
+            try {
+              const res = await fetch(`/api/projects/${projectId}/validate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({}),
+              });
+              const data = await res.json();
+              if (data.error) {
+                alert('Validation error: ' + data.error);
+              } else {
+                await this.fetchAll();
+                const summary = data.summary;
+                alert(
+                  `Project validation complete!\n\n✅ Passed: ${summary.passed}\n❌ Failed: ${summary.failed}\n📋 Total: ${summary.total}`
+                );
+              }
+            } catch (err) {
+              console.error('Failed to validate project:', err);
+              alert('Failed to run project validation');
+            } finally {
+              this.validatingProject = null;
+            }
+          },
+
+          async validateAll() {
+            if (
+              !confirm('Run validation for all tasks? This may take a while.')
+            ) {
+              return;
+            }
+            this.validatingAll = true;
+            try {
+              const res = await fetch('/api/validate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({}),
+              });
+              const data = await res.json();
+              if (data.error) {
+                alert('Validation error: ' + data.error);
+              } else {
+                await this.fetchAll();
+                const summary = data.summary;
+                alert(
+                  `All tasks validated!\n\n✅ Passed: ${summary.passed}\n❌ Failed: ${summary.failed}\n📋 Total: ${summary.total}`
+                );
+              }
+            } catch (err) {
+              console.error('Failed to validate all tasks:', err);
+              alert('Failed to run validation for all tasks');
+            } finally {
+              this.validatingAll = false;
+            }
+          },
+
+          toggleAutoRefresh() {
+            if (this.autoRefresh) {
+              this.refreshInterval = setInterval(() => this.fetchAll(), 5000);
+            } else {
+              clearInterval(this.refreshInterval);
+              this.refreshInterval = null;
+            }
+          },
+
+          formatDate(iso) {
+            if (!iso) return 'N/A';
+            const d = new Date(iso);
+            return d.toLocaleString();
+          },
+
+          copySuggestionPrompt(task) {
+            let prompt = '';
+            if (!task.suggestInput || task.suggestInput.trim() === '') {
+              prompt = `Please improve the task "${task.title}" (ID: ${task.id}) with necessary updates.
+              
+  Ensure you capture the essence of the title in the description and make the task clear and actionable.
+  
+  It is important to provide a meaningful validation spec to verify task completion. Under no circumstances should the validation be tautological (i.e., always passing) as this defeats the purpose of validation. 
+
+Use the task_update tool to apply these modifications.`;
+            } else {
+              prompt = `Please update task "${task.title}" (ID: ${task.id}) with the following changes: 
+              
+  ${task.suggestInput.trim()}
+
+Use the task_update tool to apply these modifications.`;
+            }
+
+            navigator.clipboard
+              .writeText(prompt)
+              .then(() => {
+                // Visual feedback - temporarily change button text
+                const originalText = task.suggestInput;
+                task.suggestInput = '';
+                alert('Prompt copied to clipboard!');
+              })
+              .catch((err) => {
+                console.error('Failed to copy:', err);
+                alert('Failed to copy to clipboard');
+              });
+          },
+
+          copyBuildPrompt(task) {
+            const validationInfo = task.validation
+              ? `\n\nValidation: ${JSON.stringify(task.validation, null, 2)}`
+              : '';
+            const stateInfo =
+              task.validatorState === 'locked'
+                ? ' The validator is locked and ready for execution.'
+                : ' Note: The validator is still in draft state.';
+
+            const prompt = `Please implement task "${task.title}" (ID: ${task.id}).
+
+Description: ${task.description || 'No description provided.'}${stateInfo}${validationInfo}
+
+Work on this task and use task_validate to verify your implementation passes the validation criteria.`;
+
+            navigator.clipboard
+              .writeText(prompt)
+              .then(() => {
+                alert('Build prompt copied to clipboard!');
+              })
+              .catch((err) => {
+                console.error('Failed to copy:', err);
+                alert('Failed to copy to clipboard');
+              });
+          },
+        };
+      }
     </script>
-</body>
+  </body>
 </html>

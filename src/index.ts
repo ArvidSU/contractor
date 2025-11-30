@@ -1,7 +1,7 @@
-import { ContractorServer } from "./server";
+import { ContractorServer } from './server';
 
 const server = new ContractorServer();
 server.start().catch((err) => {
-    console.error("Fatal error:", err);
-    process.exit(1);
+  console.error('Fatal error:', err);
+  process.exit(1);
 });

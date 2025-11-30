@@ -6,10 +6,16 @@
   "scripts": {
     "build": "tsc && cp src/web/index.html dist/web/",
     "prisma:generate": "prisma generate",
-    "prisma:push": "prisma db push",
+    "prisma:push": "prisma db push --accept-data-loss",
     "start": "node dist/index.js",
     "web": "node dist/web/server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "jest",
+    "lint": "eslint src/",
+    "lint:fix": "eslint src/ --fix",
+    "format": "prettier --write src/",
+    "format:check": "prettier --check src/",
+    "qc": "npm run format:check && npm run lint && npm run build && npm run test && docker compose build",
+    "qc:up": "npm run qc && docker compose up -d"
   },
   "keywords": [],
   "author": "",
@@ -19,14 +25,26 @@
     "@modelcontextprotocol/sdk": "^1.23.0",
     "@prisma/client": "^6.0.0",
     "dockerode": "^4.0.9",
+    "dompurify": "^3.0.6",
     "fastify": "^5.6.2",
+    "jsdom": "^23.0.0",
+    "marked": "^11.1.1",
     "prisma": "^6.0.0",
     "zod": "^4.1.13"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.1",
     "@types/dockerode": "^3.3.47",
+    "@types/jest": "^30.0.0",
+    "@types/jsdom": "^27.0.0",
     "@types/node": "^24.10.1",
     "@types/ws": "^8.18.1",
-    "typescript": "^5.9.3"
+    "eslint": "^9.39.1",
+    "jest": "^30.2.0",
+    "jest-environment-jsdom": "^30.2.0",
+    "prettier": "^3.7.3",
+    "ts-jest": "^29.4.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.0"
   }
 }

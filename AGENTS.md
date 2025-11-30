@@ -30,12 +30,9 @@ Components
 	4.	MCP Integration
 	•	Exposes MCP tools:
 	•	task_propose
-	•	task_approve
-	•	task_request_validator_update
-	•	task_apply_validator_update
+	•	task_update
 	•	task_validate
 	•	task_list
-	•	task_get
 
 ⸻
 
